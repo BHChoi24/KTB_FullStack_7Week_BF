@@ -12,10 +12,20 @@ import kr.adapterz.Artifact.exception.NotFoundException;
 import kr.adapterz.Artifact.repository.CommentRepository;
 import kr.adapterz.Artifact.repository.PostLikeRepository;
 import kr.adapterz.Artifact.repository.PostRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static kr.adapterz.Artifact.response.code.ErrorCode.FORBIDDEN_AUTHOR;
+import static kr.adapterz.Artifact.response.code.ErrorCode.POSTS_NOT_FOUND;
+import static kr.adapterz.Artifact.response.code.ValidationField.CONTENT;
+import static kr.adapterz.Artifact.response.code.ValidationField.TITLE;
+import static kr.adapterz.Artifact.response.code.ValidationMessage.CONTENT_EMPTY;
+import static kr.adapterz.Artifact.response.code.ValidationMessage.TITLE_EMPTY;
 
 @Service
 @Transactional(readOnly = true)
@@ -44,7 +54,7 @@ public class PostService {
     //작성자 찾기
     public Post findById(Long postId) {
         return postRepository.findById(postId)
-                .orElseThrow(() -> new NotFoundException("posts_not_found"));
+                .orElseThrow(() -> new NotFoundException(POSTS_NOT_FOUND));
     }
 
     //페이지 찾기
@@ -52,14 +62,20 @@ public class PostService {
         // 페이지 번호는 1부터 시작합니다.
         if (page < 1) throw new InvalidPageException();
 
-        List<Post> posts = postRepository.findAll();
-        int fromIndex = (page - 1) * size;
+        PageRequest pageable = PageRequest.of(
+                page - 1,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+                        .and(Sort.by(Sort.Direction.DESC, "id"))
+        );
+        Page<Post> postPage = postRepository.findAll(pageable);
 
-        // 게시글이 있는데 시작 위치가 전체 개수보다 크면 없는 페이지입니다.
-        if (fromIndex >= posts.size() && !posts.isEmpty()) throw new InvalidPageException();
+        // 게시글이 존재하지만 요청한 페이지가 비어 있으면 잘못된 페이지입니다.
+        if (postPage.isEmpty() && postPage.getTotalElements() > 0) {
+            throw new InvalidPageException();
+        }
 
-        int toIndex = Math.min(fromIndex + size, posts.size());
-        return posts.subList(fromIndex, toIndex);
+        return postPage.getContent();
     }
 
     //조회수 증가
@@ -82,10 +98,10 @@ public class PostService {
 
         // 3. PATCH에서 null은 미전달, 빈 문자열은 잘못된 입력입니다.
         if (request.getTitle() != null && request.getTitle().isBlank()) {
-            throw new InvalidInputException("title", "title_empty");
+            throw new InvalidInputException(TITLE, TITLE_EMPTY);
         }
         if (request.getContent() != null && request.getContent().isBlank()) {
-            throw new InvalidInputException("content", "content_empty");
+            throw new InvalidInputException(CONTENT, CONTENT_EMPTY);
         }
         // 4. 전달된 값만 변경합니다.
         post.update(request.getTitle(), request.getContent(), request.getImageUrl());
@@ -111,7 +127,7 @@ public class PostService {
     //게시굴 작성자 체크, 게시글 작성자 권한(수정삭제) 확인용
     private void checkAuthor(Post post, Long requestUserId) {
         if (!post.getUserId().equals(requestUserId)) {
-            throw new ForbiddenException("forbidden_author");
+            throw new ForbiddenException(FORBIDDEN_AUTHOR);
         }
     }
 

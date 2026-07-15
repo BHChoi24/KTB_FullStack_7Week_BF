@@ -15,11 +15,9 @@ import java.util.List;
 public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     //댓글이 달린 게시글id
-    @Query("select c from Comment c where c.post.id = :postId")
-    List<Comment> findByPostId(@Param("postId") Long postId);
+    List<Comment> findByPost_Id(Long postId);
     //해당 게시글에 달린 댓글수
-    @Query("select count(c) from Comment c where c.post.id = :postId")
-    long countByPostId(@Param("postId") Long postId);
+    long countByPost_Id(Long postId);
 
 
     //게시글별로 댓글수

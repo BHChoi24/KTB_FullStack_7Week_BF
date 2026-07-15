@@ -27,10 +27,6 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	//여기까지 교재
 
-
-	implementation 'com.github.gavlyukovskiy:p6spy-spring-boot-starter:1.12.0' //스프링테이터JPA 실습, p6spy 라이브러리를 추가 p6spy는 바인딩된 실제 SQL(물음표가 값으로 치환된 쿼리)과 실행 시간, 커넥션/카테고리 정보를 로그로 남겨 디버깅, 분석에 유용
-	implementation 'org.springframework.boot:spring-boot-starter'
-	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 
 	//Lombok 추가
@@ -40,4 +36,12 @@ dependencies {
 	//본 포함되지 않으므로 별도의 validation 의존성을 추가
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 
+
+	//시큐리티 의존성
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+
+	// JWT 생성 및 검증
+	implementation 'io.jsonwebtoken:jjwt-api:0.12.6'
+	runtimeOnly 'io.jsonwebtoken:jjwt-impl:0.12.6'
+	runtimeOnly 'io.jsonwebtoken:jjwt-jackson:0.12.6'
 }

@@ -22,9 +22,14 @@ public class PostLikeService {
         User user = userService.requireAuthenticated(userId);
         Post post = postService.findById(postId);
 
-        return postLikeRepository.findByUserIdAndPostId(userId, postId)
+        return postLikeRepository.findByUser_IdAndPost_Id(userId, postId)
                 .map(postLike -> unlikePost(post, postLike))
                 .orElseGet(() -> likePost(user, post));
+    }
+
+    // 현재 사용자가 해당 게시글에 좋아요를 눌렀는지 확인합니다.
+    public boolean isLiked(Long userId, Long postId) {
+        return postLikeRepository.existsByUser_IdAndPost_Id(userId, postId);
     }
 
     private PostLikeResponseDto likePost(User user, Post post) {

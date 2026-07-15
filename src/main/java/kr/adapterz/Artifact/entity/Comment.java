@@ -7,7 +7,19 @@ import lombok.Getter;
  * [클래스 역할] 댓글(Comment)의 원본 데이터와 데이터 변경 규칙을 관리하는 도메인 모델입니다.
  */
 @Entity
-@Table(name = "comments")
+@Table(
+        name = "comments",
+        indexes = {
+                @Index(
+                        name = "idx_comments_post_id",
+                        columnList = "post_id"
+                ),
+                @Index(
+                        name = "idx_comments_user_id",
+                        columnList = "user_id"
+                )
+        }
+)
 @Getter
 public class Comment extends BaseTimeEntity {
 

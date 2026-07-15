@@ -11,12 +11,21 @@ public class CommentResponseDto {
     private java.time.LocalDateTime createdAt;
     private String content;   // 댓글 내용
 
-    public CommentResponseDto(Comment comment, String nickname) {
+    private CommentResponseDto(Comment comment, String nickname) {
         this.commentId = comment.getId();
         this.userId = comment.getUserId();
         this.nickname = nickname;
         this.createdAt = comment.getCreatedAt();
         this.content = comment.getContent();
+    }
+
+    public static CommentResponseDto from(Comment comment, String nickname) {
+        return new CommentResponseDto(comment, nickname);
+    }
+
+    /** 새 댓글 작성 직후 이미 영속 상태인 작성자 참조를 사용합니다. */
+    public static CommentResponseDto from(Comment comment) {
+        return from(comment, comment.getUser().getNickname());
     }
 
     public Long getCommentId() { return commentId; }

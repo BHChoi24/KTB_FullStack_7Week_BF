@@ -13,6 +13,12 @@ import lombok.Getter;
                         name = "uk_post_likes_user_post",
                         columnNames = {"user_id", "post_id"}
                 )
+        },
+        indexes = {
+                @Index(
+                        name = "idx_post_likes_post_id",
+                        columnList = "post_id"
+                )
         }
 )
 // 좋아요 식별, 좋아요누른 유저, 좋아요 누른 게시글

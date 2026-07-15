@@ -10,14 +10,13 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-/** DB 대신 List에 게시글 데이터를 저장하는 메모리 저장소입니다. */
+/** 게시글 엔티티의 JPA 저장소입니다. */
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
 
     //작성한 유저 조회
     //p.user.id -> 게시글이.지고있는 유저.유저id
-    @Query("select p from Post p where p.user.id = :userId")
-    List<Post> findByUserId(@Param("userId") Long userId);
+    List<Post> findByUser_Id(Long userId);
 
     //삭제관련
     //@Modifying 벌크 연겟

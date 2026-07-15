@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import static kr.adapterz.Artifact.response.code.ErrorCode.COMMENT_NOT_FOUND;
+import static kr.adapterz.Artifact.response.code.ErrorCode.FORBIDDEN_AUTHOR;
+
 //게스글 댓글
 @Service
 @Transactional(readOnly = true)
@@ -43,7 +46,7 @@ public class CommentService {
     //댓글찾기
     public Comment findById(Long commentId) {
         return commentRepository.findById(commentId)
-                .orElseThrow(() -> new NotFoundException("comment_not_found"));
+                .orElseThrow(() -> new NotFoundException(COMMENT_NOT_FOUND));
     }
 
     //댓글 삭제
@@ -75,12 +78,12 @@ public class CommentService {
 
     // 댓글이 작성된 게시물 찾기
     public List<Comment> findByPostId(Long postId) {
-        return commentRepository.findByPostId(postId);
+        return commentRepository.findByPost_Id(postId);
     }
 
     //하나의 게시글에 댓글수 -> DB에서 개수만 가져오는걸로 변경함
     public long countByPostId(Long postId) {
-        return commentRepository.countByPostId(postId);
+        return commentRepository.countByPost_Id(postId);
     }
 
     //게시물별로 댓글이 몇개인지 Map으로 묶기, 게시글별로 댓글 볼때 사용
@@ -104,7 +107,7 @@ public class CommentService {
         postService.findById(postId);
         Comment comment = findById(commentId);
         if (!comment.getPostId().equals(postId)) {
-            throw new NotFoundException("comment_not_found");
+            throw new NotFoundException(COMMENT_NOT_FOUND);
         }
         return comment;
     }
@@ -112,7 +115,7 @@ public class CommentService {
     //댓글 작성자 확인
     private void checkAuthor(Comment comment, Long requestUserId) {
         if (!comment.getUserId().equals(requestUserId)) {
-            throw new ForbiddenException("forbidden_author");
+            throw new ForbiddenException(FORBIDDEN_AUTHOR);
         }
     }
 }

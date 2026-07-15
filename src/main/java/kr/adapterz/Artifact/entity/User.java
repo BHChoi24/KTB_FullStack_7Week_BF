@@ -3,13 +3,22 @@ package kr.adapterz.Artifact.entity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.*;
+import lombok.AccessLevel;
 import lombok.Getter;
 
 import java.time.LocalDateTime;
 
 // 데이터베이스 테이블과 1:1로 매핑되어 데이터를 객체 형태로 표현하는 자바 클래스
 @Entity
-@Table(name = "users") //테이블 이름
+@Table(
+        name = "users",
+        indexes = {
+                @Index(
+                        name = "idx_users_nickname",
+                        columnList = "nickname"
+                )
+        }
+)
 @Getter // 자동으로 .get메서드
 public class User extends BaseTimeEntity {
     //@Id를 사용하는 이유는 엔티티를 고유하게 구분해 JPA가 저장, 수정, 삭제와 같은 데이터 처리를 정확하게 할 수 있도록 하기 위해서
@@ -21,6 +30,7 @@ public class User extends BaseTimeEntity {
     @Column(nullable = false)
     private String email;         // 로그인 시 식별자로 사용하는 이메일 주소
     @Column(nullable = false)
+    @Getter(AccessLevel.NONE)
     private String password;      // 인증을 위한 비밀번호 (현재 평문 저장)
     @Column(nullable = false, length = 10)
     private String nickname;
@@ -59,6 +69,11 @@ public class User extends BaseTimeEntity {
     //비밀번호 수정
     public void updatePassword(String password) {
         this.password = password;
+    }
+
+    // 현재는 기존 DB 확인을 위해 평문 비교를 유지하되, 비교 책임은 엔티티 내부에 둡니다.
+    public boolean matchesPassword(String rawPassword) {
+        return this.password.equals(rawPassword);
     }
 
     // 회원 탈퇴 시 실제 row를 삭제하지 않고 탈퇴 시각 넘겨서 기록

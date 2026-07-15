@@ -14,7 +14,7 @@ public class PostListResponseDto {
     private final Long commentsCount;
     private final Long viewsCount;
 
-    public PostListResponseDto(Post post, String nickname, Long commentsCount) {
+    private PostListResponseDto(Post post, String nickname, Long commentsCount) {
         this.postId = post.getId();
         this.title = post.getTitle();
         this.nickname = nickname;
@@ -22,6 +22,10 @@ public class PostListResponseDto {
         this.likesCount = Long.valueOf(post.getLikesCount());
         this.commentsCount = commentsCount;
         this.viewsCount = Long.valueOf(post.getViewsCount());
+    }
+
+    public static PostListResponseDto from(Post post, String nickname, long commentsCount) {
+        return new PostListResponseDto(post, nickname, commentsCount);
     }
 
     public Long getPostId() { return postId; }

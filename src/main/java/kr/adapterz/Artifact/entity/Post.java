@@ -4,7 +4,19 @@ import jakarta.persistence.*;
 import lombok.Getter;
 
 @Entity
-@Table(name = "posts")
+@Table(
+        name = "posts",
+        indexes = {
+                @Index(
+                        name = "idx_posts_created_at_post_id",
+                        columnList = "created_at, post_id"
+                ),
+                @Index(
+                        name = "idx_posts_user_id",
+                        columnList = "user_id"
+                )
+        }
+)
 @Getter
 public class Post extends BaseTimeEntity {
     @Id

@@ -14,6 +14,12 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 import java.util.List;
 
+import static kr.adapterz.Artifact.response.code.ErrorCode.INTERNAL_SERVER_ERROR;
+import static kr.adapterz.Artifact.response.code.ErrorCode.INVALID_INPUT_VALUE;
+import static kr.adapterz.Artifact.response.code.ValidationField.BODY;
+import static kr.adapterz.Artifact.response.code.ValidationMessage.INVALID_JSON;
+import static kr.adapterz.Artifact.response.code.ValidationMessage.INVALID_PARAMETER_TYPE;
+
 /**
  * 애플리케이션에서 발생한 예외를 HTTP 응답으로 바꾸는 공통 처리 클래스입니다.
  *
@@ -40,7 +46,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ErrorResponse handleNotFoundException(NotFoundException e) {
         // 예외 생성 시 저장한 메시지를 그대로 API 응답에 사용합니다.
-        return new ErrorResponse(e.getMessage(), List.of());
+        return new ErrorResponse(e.getErrorCode(), List.of());
     }
 
     /**
@@ -60,7 +66,7 @@ public class GlobalExceptionHandler {
                 .map(error -> new ValidationError(error.getField(), error.getDefaultMessage()))
                 .toList();
 
-        return new ErrorResponse("invalid_input_value", validationErrors);
+        return new ErrorResponse(INVALID_INPUT_VALUE, validationErrors);
     }
 
     /**
@@ -74,7 +80,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(InvalidInputException.class)
     public ErrorResponse handleInvalidInputException(InvalidInputException e) {
-        return new ErrorResponse("invalid_input_value", e.getErrors());
+        return new ErrorResponse(e.getErrorCode(), e.getErrors());
     }
 
     /**
@@ -87,20 +93,20 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     @ExceptionHandler(InvalidPageException.class)
     public ErrorResponse handleInvalidPageException(InvalidPageException e) {
-        return new ErrorResponse(e.getMessage(), List.of());
+        return new ErrorResponse(e.getErrorCode(), List.of());
     }
 
     /**
      * 인증에 실패한 경우를 처리합니다.
      *
-     * 예: X-USER-ID 헤더가 없거나, 로그인 이메일/비밀번호가 틀렸거나, 탈퇴한 유저인 경우
+     * 예: JWT가 없거나, 로그인 이메일/비밀번호가 틀렸거나, 탈퇴한 유저인 경우
      * HTTP 상태: 401 Unauthorized
      * 응답 형태: message는 unauthorized 또는 email_password_check, errors는 빈 배열
      */
     @ResponseStatus(HttpStatus.UNAUTHORIZED)
     @ExceptionHandler(AuthenticationException.class)
     public ErrorResponse handleAuthenticationException(AuthenticationException e) {
-        return new ErrorResponse(e.getMessage(), List.of());
+        return new ErrorResponse(e.getErrorCode(), List.of());
     }
 
     /**
@@ -113,7 +119,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     @ExceptionHandler(ForbiddenException.class)
     public ErrorResponse handleForbiddenException(ForbiddenException e) {
-        return new ErrorResponse(e.getMessage(), List.of());
+        return new ErrorResponse(e.getErrorCode(), List.of());
     }
 
     /**
@@ -131,7 +137,7 @@ public class GlobalExceptionHandler {
         // 서버 내부 오류 내용은 보안상 클라이언트에게 노출하지 않습니다.
         // ResponseEntity를 사용해 상태 코드 500과 응답 body를 함께 만듭니다.
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(new ErrorResponse("internal_server_error", List.of()));
+                .body(new ErrorResponse(INTERNAL_SERVER_ERROR, List.of()));
     }
 
 
@@ -148,8 +154,8 @@ public class GlobalExceptionHandler {
         //메소드이름
         //JSON 문법이 깨졌을 때 500(기존)이 아니라 400으로 응답
         return new ErrorResponse(
-                "invalid_input_value",
-                List.of(new ValidationError("body", "invalid_json"))
+                INVALID_INPUT_VALUE,
+                List.of(new ValidationError(BODY, INVALID_JSON))
         );
     }
     /**
@@ -165,8 +171,8 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException e
     ) {
         return new ErrorResponse(
-                "invalid_input_value",
-                List.of(new ValidationError(e.getName(), "invalid_parameter_type"))
+                INVALID_INPUT_VALUE,
+                List.of(new ValidationError(e.getName(), INVALID_PARAMETER_TYPE))
         );
     }
 

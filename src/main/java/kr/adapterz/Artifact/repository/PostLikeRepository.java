@@ -12,11 +12,9 @@ import java.util.Optional;
 @Repository
 public interface PostLikeRepository extends JpaRepository<PostLike, Long> {
 
-    @Query("select count(pl) > 0 from PostLike pl where pl.user.id = :userId and pl.post.id = :postId")
-    boolean existsByUserIdAndPostId(@Param("userId") Long userId, @Param("postId") Long postId);
+    boolean existsByUser_IdAndPost_Id(Long userId, Long postId);
 
-    @Query("select pl from PostLike pl where pl.user.id = :userId and pl.post.id = :postId")
-    Optional<PostLike> findByUserIdAndPostId(@Param("userId") Long userId, @Param("postId") Long postId);
+    Optional<PostLike> findByUser_IdAndPost_Id(Long userId, Long postId);
 
     @Modifying
     @Query("delete from PostLike pl where pl.post.id = :postId")

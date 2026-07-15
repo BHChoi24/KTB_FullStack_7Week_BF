@@ -5,9 +5,13 @@ import kr.adapterz.Artifact.dto.user.*;
 import kr.adapterz.Artifact.entity.User;
 
 import kr.adapterz.Artifact.response.ApiResponse;
+import kr.adapterz.Artifact.security.JwtTokenProvider;
 import kr.adapterz.Artifact.service.UserService;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import static kr.adapterz.Artifact.response.code.SuccessCode.*;
 
 /**
  * 사용자 관련 HTTP 요청을 받는 클래스입니다.
@@ -21,9 +25,11 @@ import org.springframework.web.bind.annotation.*;
 public class UserController {
     // 회원가입, 로그인, 회원 수정 같은 실제 규칙은 Service가 담당합니다.
     private final UserService userService;
+    private final JwtTokenProvider jwtTokenProvider;
     // 생성자 주입: Spring이 실행될 때 UserService 객체를 넣어 줍니다.
-    public UserController(UserService userService) {
+    public UserController(UserService userService, JwtTokenProvider jwtTokenProvider) {
         this.userService = userService;
+        this.jwtTokenProvider = jwtTokenProvider;
     }
 
     /**
@@ -40,8 +46,12 @@ public class UserController {
 
         // 2. 비밀번호를 제외하고 로그인에 필요한 정보만 응답합니다.
         return ApiResponse.of(
-                "login_success",
-                new UserLoginResponseDto("accessToken", user.getId(), user.getNickname())
+                LOGIN_SUCCESS,
+                new UserLoginResponseDto(
+                        jwtTokenProvider.createToken(user.getId()),
+                        user.getId(),
+                        user.getNickname()
+                )
         );
     }
 
@@ -57,22 +67,21 @@ public class UserController {
         // 1. 중복 이메일, 중복 닉네임, 비밀번호 확인까지 Service에서 검사합니다.
         User user = userService.signup(request);
         // 2. 생성된 사용자 번호를 명세 형식으로 반환합니다.
-        return ApiResponse.of("user_add_success", new UserSignupResponseDto(user));
+        return ApiResponse.of(USER_ADD_SUCCESS, new UserSignupResponseDto(user));
     }
 
     /**
      * 프로필 수정 API: PATCH /users/profile
-     * X-USER-ID는 Spring Security를 사용하지 않는 이번 과제의 임시 로그인 정보입니다.
-     * required=false로 둔 이유는 헤더가 없을 때 Spring 기본 400 대신 Service에서 401을 만들기 위해서입니다.
+     * @AuthenticationPrincipal은 JWT 필터가 인증한 사용자 ID를 전달합니다.
      */
     @PatchMapping("/users/profile")
     public ApiResponse<UserIdResponseDto> updateProfile(
-            @RequestHeader(value = "X-USER-ID", required = false) Long userId,
+            @AuthenticationPrincipal Long userId,
             @Valid @RequestBody UserProfileUpdateRequestDto request
     ) {
         // Service가 로그인 여부와 닉네임 중복을 확인한 후 프로필을 변경합니다.
         User user = userService.updateProfile(userId, request);
-        return ApiResponse.of("user_modify_success", new UserIdResponseDto(user.getId()));
+        return ApiResponse.of(USER_MODIFY_SUCCESS, new UserIdResponseDto(user.getId()));
     }
 
     /**
@@ -81,29 +90,29 @@ public class UserController {
      */
     @DeleteMapping("/users/profile")
     public ApiResponse<Void> deleteProfile(
-            @RequestHeader(value = "X-USER-ID", required = false) Long userId
+            @AuthenticationPrincipal Long userId
     ) {
         userService.delete(userId);
 
         // 삭제 응답에는 추가 데이터가 필요하지 않으므로 data는 null입니다.
-        return ApiResponse.of("delete_user_success", null);
+        return ApiResponse.of(DELETE_USER_SUCCESS, null);
     }
 
     /** 비밀번호 수정 API: PATCH /users/profile/password */
     @PatchMapping("/users/profile/password")
     public ApiResponse<UserIdResponseDto> updatePassword(
-            @RequestHeader(value = "X-USER-ID", required = false) Long userId,
+            @AuthenticationPrincipal Long userId,
             @Valid @RequestBody PasswordUpdateRequestDto request
     ) {
         // 로그인 여부, 비밀번호 형식, 비밀번호 확인 일치 여부를 검사한 뒤 변경합니다.
         userService.updatePassword(userId, request);
-        return ApiResponse.of("password_change_success", new UserIdResponseDto(userId));
+        return ApiResponse.of(PASSWORD_CHANGE_SUCCESS, new UserIdResponseDto(userId));
     }
 
 //    //사용자 정보조회 -> 현재 인증없음, 보안상 위험, 나중에 수정하거나 삭제
 //    @GetMapping("/users/{userId}")
 //    public ApiResponse<UserResponseDto> getUser(@PathVariable Long userId) {
 //        // URL의 {userId} 값은 @PathVariable을 통해 메서드 파라미터로 들어옵니다.
-//        return ApiResponse.of("user_access_success", new UserResponseDto(userService.findById(userId)));
+//        return ApiResponse.of(USER_ACCESS_SUCCESS, new UserResponseDto(userService.findById(userId)));
 //    }
 }
